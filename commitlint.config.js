@@ -1,4 +1,4 @@
-export default {
+const commitlintConfig = {
   extends: ['@commitlint/config-conventional'],
   rules: {
     'type-enum': [
@@ -19,8 +19,10 @@ export default {
         'raw',
         'cleanup',
         'remove',
-        'dev'
-      ]
-    ]
-  }
+        'dev',
+      ],
+    ],
+  },
 };
+
+export default commitlintConfig;

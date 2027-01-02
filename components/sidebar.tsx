@@ -5,22 +5,35 @@ import Image from "next/image";
 import {NewsletterForm} from './newsletter';
 import {appConfigs} from "@/resources/resources";
 import {dictionary} from "@/resources/dictionary";
+import {resourcesContent} from "@/resources/resources-content";
+import type {GalleryPreviewItem} from "@/libs/gallery";
+
+const SIDEBAR_GALLERY_ASPECTS = [
+  "aspect-2/3",
+  "aspect-square",
+  "aspect-2/3",
+  "aspect-square",
+  "aspect-square",
+  "aspect-2/3",
+];
 
 type SidebarProps = {
   features?: { title: string; date: string; readTime: string; slug: string; description: string }[];
   topics?: { name: string; count: number }[];
+  gallery?: GalleryPreviewItem[];
   author?: { name: string; bio: string; avatar: string | null; slug: string };
   hideAbout?: boolean;
+  hideGallery?: boolean;
 };
 
 function SidebarAbout({author}: { author?: SidebarProps['author'] }) {
   return (
-    <section className="mb-12">
-      <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-6 border-b border-gray-100 pb-2">
+    <section>
+      <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-6 border-b border-gray-100 pb-2">
         {author ? dictionary.sidebar.aboutAuthor : dictionary.sidebar.about}
       </h3>
       <div className="flex items-center space-x-3 mb-4">
-        <div className="w-12 h-12 bg-black rounded-full flex items-center justify-center text-white font-bold text-xl overflow-hidden relative">
+        <div className="w-12 h-12 aspect-square bg-black rounded-full flex items-center justify-center text-white font-bold text-xl overflow-hidden relative shrink-0">
           {author?.avatar ? (
             <Image width={500} height={500} src={author.avatar} alt={author.name} className="w-full h-full object-cover"/>
           ) : (
@@ -42,18 +55,20 @@ function SidebarAbout({author}: { author?: SidebarProps['author'] }) {
 
 function SidebarFeatures({features}: { features: NonNullable<SidebarProps['features']> }) {
   if (features.length === 0) return null;
-  
+
   return (
     <section>
-      <div className="mb-12">
-        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-6 border-b border-gray-100 pb-2">{dictionary.sidebar.features}</h3>
+      <div>
+        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-6 border-b border-gray-100 pb-2">
+          {dictionary.sidebar.features}
+        </h3>
         <div className="space-y-6">
           {features
             .toSpliced(3)
             .map((feature, i) => (
               <div key={i} className="group cursor-pointer">
                 <Link href={`/${feature.slug}`}>
-                  <h4 className="font-bold font-inter text-md leading-snug mb-1 group-hover:text-blue-600 transition-colors">
+                  <h4 className="font-bold font-inter text-md leading-snug mb-1 group-hover:text-blue-600 transition-colors line-clamp-3">
                     {feature.title}
                   </h4>
                   <p className="text-sm text-gray-500 line-clamp-2 mb-2 leading-relaxed">
@@ -73,26 +88,33 @@ function SidebarFeatures({features}: { features: NonNullable<SidebarProps['featu
   );
 }
 
-function SidebarTopics({topics}: { topics: NonNullable<SidebarProps['topics']> }) {
-  if (topics.length === 0) return null;
-  
+function SidebarResources() {
+  if (resourcesContent.length === 0) return null;
+
   return (
     <section>
       <div>
-        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-6 border-b border-gray-100 pb-2">{dictionary.sidebar.topics}</h3>
+        <div className="pb-2 mb-6 border-b border-gray-100">
+          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wide">
+            {dictionary.sidebar.resources}
+          </h3>
+        </div>
         <div className="space-y-3">
-          {topics
-            .toSorted((a, b) => b.count - a.count)
-            .toSpliced(5)
-            .map((topic, i) => (
-              <div key={i} className="group cursor-pointer hover:bg-gray-50 p-2 rounded -mx-2 transition-colors">
-                <Link href={`/topic/${topic.name.toLowerCase().replace(' ', '-')}`} className="font-semibold text-sm group-hover:text-blue-600 transition-colors w-full">
-                  <div className={"flex items-center justify-between"}>
-                    {topic.name}
-                    
-                    <span className="text-sm font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full text-nowrap">
-                  {topic.count} {topic.count === 1 ? dictionary.sidebar.post : dictionary.sidebar.posts}
-                </span>
+          {resourcesContent
+            .toSorted((a, b) => a.label.localeCompare(b.label))
+            .map((resource, index) => (
+              <div
+                key={index}
+                className="group cursor-pointer hover:bg-gray-50 p-2 rounded -mx-2 transition-colors"
+              >
+                <Link
+                  href={resource.href}
+                  rel="noreferrer noopener"
+                  target="_blank"
+                  className="font-semibold text-sm group-hover:text-blue-600 transition-colors w-full"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="line-clamp-1">{resource.label}</span>
                   </div>
                 </Link>
               </div>
@@ -103,12 +125,109 @@ function SidebarTopics({topics}: { topics: NonNullable<SidebarProps['topics']> }
   );
 }
 
-export function Sidebar({features = [], topics = [], author, hideAbout = false}: SidebarProps) {
+function SidebarTopics({topics}: { topics: NonNullable<SidebarProps['topics']> }) {
+  if (topics.length === 0) return null;
+
   return (
-    <aside className="w-full lg:w-80 flex-shrink-0 lg:pl-10 lg:border-l border-gray-100 mt-16 lg:mt-0">
+    <section>
+      <div>
+        <div className="pb-2 mb-6 border-b border-gray-100">
+          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wide">
+            {dictionary.sidebar.topics}
+          </h3>
+        </div>
+        <div className="space-y-3">
+          {topics
+            .toSorted((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+            .toSpliced(5)
+            .map((topic, i) => (
+              <div key={i} className="group cursor-pointer hover:bg-gray-50 p-2 rounded -mx-2 transition-colors">
+                <Link
+                  href={`/topic/${encodeURIComponent(topic.name.toLowerCase().replace(/\s+/g, '-'))}`}
+                  className="font-semibold text-sm group-hover:text-blue-600 transition-colors w-full"
+                >
+                  <div className="flex items-center justify-between">
+                    {topic.name}
+
+                    <span className="text-sm font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full text-nowrap">
+                      {topic.count} {topic.count === 1 ? dictionary.sidebar.post : dictionary.sidebar.posts}
+                    </span>
+                  </div>
+                </Link>
+              </div>
+            ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SidebarGallery({gallery}: { gallery: GalleryPreviewItem[] }) {
+  if (gallery.length === 0) return null;
+
+  const previewItems = gallery.slice(0, 6);
+
+  return (
+    <section>
+      <div>
+        <div className="pb-2 mb-6 border-b border-gray-100">
+          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wide">
+            {dictionary.sidebar.gallery}
+          </h3>
+        </div>
+
+        <div className="space-y-4">
+          <div className="columns-2 gap-4">
+            {previewItems.map((item, index) => (
+              <Link
+                key={item.slug}
+                href={`/gallery?post=${encodeURIComponent(item.slug)}`}
+                title={item.title}
+                className="block break-inside-avoid"
+              >
+                <Image
+                  src={item.cover}
+                  alt={item.altContext || item.title}
+                  width={400}
+                  height={600}
+                  loading="lazy"
+                  className={`mb-4 w-full rounded-lg object-cover ${SIDEBAR_GALLERY_ASPECTS[index] ?? "aspect-square"}`}
+                />
+              </Link>
+            ))}
+
+            <div>
+              <Link
+                href="/gallery"
+                className="flex w-full min-w-0 max-w-full items-center justify-center rounded-md px-4 py-3 text-white text-sm font-medium bg-blue-600 hover:bg-blue-700 transition-colors"
+              >
+                <span className="block min-w-0 truncate">
+                  {dictionary.sidebar.checkGallery}
+                </span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Sidebar({
+  features = [],
+  topics = [],
+  gallery = [],
+  author,
+  hideAbout = false,
+  hideGallery = false,
+}: SidebarProps) {
+  return (
+    <aside className="w-full lg:w-80 shrink-0 lg:pl-10 lg:border-l border-gray-100 mt-16 lg:mt-0 flex flex-col gap-12">
       {!hideAbout && <SidebarAbout author={author}/>}
       <SidebarFeatures features={features}/>
+      <SidebarResources/>
       <SidebarTopics topics={topics}/>
+      {!hideGallery && <SidebarGallery gallery={gallery}/>}
     </aside>
   );
 }

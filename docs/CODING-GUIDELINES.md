@@ -53,3 +53,18 @@ Este documento fornece diretrizes de codificação para o projeto.
 - Evitar, sempre que possível, múltipas renderizações, seja `refresh` de página ou uso de intervalos para execução de blocos de códigos.
 - Evitar, sempre que possível, desenvolver `loops` pesados, que, para funcionar precisam da execução de outros loops ou de requisições externas (seja à `APIs` ou banco de dados).
 - Utilize sempre que possível os nomes dos componentes e variáveis em inglês US.
+
+## Metadados e SEO
+
+- **Centralização no Dicionário:** Todas as definições estáticas de metadados das páginas (como `title` e `description` exportados em constantes `metadata`) devem ser centralizadas e definidas no arquivo de dicionário (`resources/dictionary.ts`). Isso facilita a tradução e a manutenção de padrões em todas as páginas.
+- Em vez de usar strings literais nos componentes, importe o `dictionary` e faça referência à chave correspondente da página (ex: `dictionary.subscribe.title`).
+
+## Manipulação de Datas
+
+- **Uso do Moment.js:** Para toda manipulação, validação e ordenação de datas, deve-se utilizar exclusivamente a biblioteca `moment` em detrimento de objetos globais `Date` do JavaScript.
+- **Localização Estrita:** Deve-se sempre instanciar e aplicar a configuração de idioma local antes do processamento, carregando `moment.locale(appConfigs.locale.toLowerCase())` (oriundo de `resources/resources.ts`) ou utilizando o utilitário centralizado `parsePostDate` (`libs/mdx.ts`) para assegurar conformidade e precisão das datas em todo o ecossistema.
+
+## Estimativa de Tempo de Leitura
+
+- **Cálculo Autônomo:** O tempo de leitura (`readTime`) das postagens (`.mdx`) deve ser derivado e calculado de forma autônoma utilizando o volume do conteúdo textual cruzado contra uma média pré-fixada de 200 palavras por minuto.
+- **Máscara Textual (i18n):** A estrutura que renderiza essa medição para o usuário deve referenciar objetos de máscara no dicionário (`resources/dictionary.ts`, ex: `{{time}} min to read`). Isso garante que componentes não engessem o código com pluralizações e sufixos codificados, preservando a interoperabilidade entre idiomas.
