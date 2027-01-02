@@ -4,6 +4,7 @@ export const dictionary = {
     about: "About",
     authors: "Authors",
     collection: "Collection",
+    gallery: "Gallery",
     subscribe: "Subscribe",
   },
   footer: {
@@ -25,6 +26,9 @@ export const dictionary = {
     signUp: "Sign up now to get access to the library of members-only issues.",
     post: "post",
     posts: "posts",
+    resources: "Resources",
+    gallery: "Gallery",
+    checkGallery: "View Gallery",
   },
   postCard: {
     read: "read",
@@ -35,6 +39,22 @@ export const dictionary = {
     subscribeButton: "Subscribe",
     placeholder: "jamie@example.com",
     subscribedAlert: "Subscribed with",
+    loading: "Subscribing...",
+    successMessage: "You have been successfully subscribed!",
+    errorMessage: "An error occurred while subscribing. Please try again.",
+    emailRequired: "Please enter your email address.",
+    emailInvalid: "Please enter a valid email address.",
+  },
+  unsubscribe: {
+    title: "Unsubscribe from newsletter",
+    description: "We're sorry to see you go. Enter your email below to stop receiving our messages.",
+    button: "Unsubscribe",
+    loading: "Unsubscribing...",
+    placeholder: "jamie@example.com",
+    successMessage: "You have been successfully unsubscribed.",
+    errorMessage: "An error occurred while unsubscribing. Please try again.",
+    emailRequired: "Please enter your email address.",
+    emailInvalid: "Please enter a valid email address.",
   },
   search: {
     placeholder: "Search posts, tags and authors",
@@ -44,12 +64,16 @@ export const dictionary = {
   },
   post: {
     latest: "LATEST",
+    featured: "FEATURED",
     by: "By",
     in: "in",
     share: "Share",
     previous: "Previous",
     readingTime: "{{time}} min to read",
     next: "NEXT",
+    sourcesLabel: "Sources:",
+    notFoundTitle: "Post Not Found",
+    notFoundDescription: "The requested post could not be found.",
   },
   about: {
     title: "About us",
@@ -64,6 +88,7 @@ export const dictionary = {
     noPosts: "No posts found for this topic.",
   },
   privacy: {
+    title: "Data + Privacy",
     description: "Terms of service and privacy policy.",
     termsOfService: "Terms of Service",
     privacyPolicy: "Privacy Policy",
@@ -78,20 +103,67 @@ export const dictionary = {
   },
   collection: {
     title: "Collection",
-    description: "All {{count}} posts published so far"
+    description: "All {{count}} posts published so far",
   },
   authors: {
     title: "Our Authors",
-    description: "Who writes here?"
+    description: "Who writes here?",
   },
   author: {
     title: "Posts by {{name}}",
     descriptionSingle: "{{count}} post published",
     descriptionPlural: "{{count}} posts published",
-    noPosts: "No posts found for this author."
+    noPosts: "No posts found for this author.",
+    notFoundTitle: "Author Not Found",
   },
   subscribe: {
     title: "Subscribe",
-    description: "Subscribe to our newsletter."
-  }
+    description: "Subscribe to our newsletter.",
+  },
+  gallery: {
+    title: "Gallery",
+    description: "Explore all {{count}} visual publications",
+    slideCountSingle: "{{count}} image",
+    slideCountPlural: "{{count}} images",
+    readArticle: "Read article",
+    previousImage: "Previous image",
+    nextImage: "Next image",
+    closeModal: "Close gallery",
+    empty: "No visual publications found in the gallery.",
+  },
+  notFound: {
+    metadataTitle: "404 - Page Not Found",
+    metadataDescription: "The page you are looking for does not exist.",
+    title: "Nothing to see here yet...",
+    error: "Error #404",
+    possibility: "It is possible that",
+    contentUnavailable: "the content you are looking for does not exist or is not available yet",
+    contentMoved: "or has been moved without a proper redirect.",
+    continueExploring: "In the meantime, keep exploring the site",
+    latestPosts: "Some of our latest posts:",
+  },
+  breadcrumbs: {
+    home: "Home",
+    topic: "Topic",
+    about: "About",
+    authors: "Authors",
+    author: "Author",
+    posts: "Posts",
+    privacy: "Privacy",
+    collection: "Collection",
+    gallery: "Gallery",
+    subscribe: "Subscribe",
+    unsubscribe: "Unsubscribe",
+  } as Record<string, string>,
+  imageGrid: {
+    errorPrefix: "Error:",
+    missingBasePathProps: "When using base-path format, provide baseUrl, fileName, and range.",
+    missingPlaceholder: "fileName must contain '[]' as a numbering placeholder (e.g. slide-[].png).",
+    invalidRange: "Invalid range provided. Use [start, end] or [num1, num2, num3].",
+    invalidRangeOrder: "In [start, end] range, start must be less than or equal to end.",
+    noValidImages: "ImageGrid loaded, but did not receive valid images.",
+    imageAlt: "{{context}} - Image {{index}}",
+    fallbackAlt: "Grid image #{{index}}",
+    expandedAlt: "Expanded view",
+  },
 };

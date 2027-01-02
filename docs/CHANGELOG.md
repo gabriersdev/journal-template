@@ -1,5 +1,24 @@
 # Changelog
 
+## [Atualização Recente] - Portabilidade de Melhorias de Boilerplate do `escudo-website`
+
+### Adicionado
+- **Conversão MDX Pré-AST (`libs/mdx.ts` e `style/markdown.css`)**: Implementação de `transformMarkdownTables` (conversão de tabelas Markdown em estrutura HTML responsiva com alinhamento de colunas e suporte a formatação inline) e `transformMarkdownSources` (wrapper `.markdown-sources` parametrizado via `dictionary.post.sourcesLabel` com truncamento em 1 linha), além de `parsePostDate` resiliente a múltiplos locales.
+- **Suporte a Múltiplos Autores**: Interpretação de múltiplos autores separados por vírgula em `author` ou via array `authors` em `libs/mdx.ts`, refletida em `app/[slug]/page.tsx` (com links clicáveis para cada autor), `app/author/[slug]/page.tsx`, OpenGraph, JSON-LD e `app/rss.xml/route.ts`.
+- **Componentes MDX e Galeria Visual**: Adição de `components/mdx-components.tsx`, `components/image-grid.tsx`, `components/image-lightbox.tsx` (`<dialog>` nativo com navegação por teclado), `components/gallery-grid.tsx`, `libs/gallery.ts`, `resources/gallery.ts`, rota `app/gallery/page.tsx` e script de desenvolvimento `scripts/download-images.js` (`npm run download:images`).
+- **Fluxo Completo e Seguro de Newsletter**: Adição de `libs/newsletter.ts`, endpoints `POST /api/newsletter` e `POST /api/unsubscribe` com validação criptográfica AES-256-CBC, página `app/unsubscribe/page.tsx` (com suporte a `?email=`), script `scripts/generate-newsletter-keys.mjs` e modelo `.env.example`.
+- **Layout, Navegação e Componentes Utilitários**: Criação de `components/base.tsx`, `components/header-nav.tsx` (destaque de rota ativa via `usePathname()` e links centralizados em `headerNavigation`), `components/render-various-posts.tsx`, `components/temporary-display.tsx` (exibição agendada por janela temporal), `resources/resources-content.ts` (`SidebarResources`) e página 404 nativa em `app/not-found.tsx`.
+- **Atalhos de IDE (`.run/`)**: Inclusão de `.run/update.run.xml` e `.run/upgrade_deps.run.xml`.
+
+### Modificado
+- **Newsletter (`components/newsletter.tsx`)**: Refatorado para suportar `mode="subscribe" | "unsubscribe"`, validação regex de e-mail, campo *honeypot* (`company`), estados de interface (`idle`, `loading`, `success`, `error`) e envio do token `NEXT_PUBLIC_HASH_VALIDATION_TRANSACTION`.
+- **SEO, OpenGraph e Sitemap (`app/layout.tsx`, `app/sitemap.ts`)**: Inclusão de metadados globais `openGraph` (com `locale` normalizado com `_`) e `twitter` no layout raiz; validação estrita de datas com `.isValid()` e inclusão da rota `/gallery` no sitemap.
+- **Páginas e Componentes**: Migração de todas as páginas para o wrapper `<Base>`, eliminação de strings *hardcoded* em `privacy`, `authors`, `collection`, `author` e `page-heading` (breadcrumbs via `dictionary.ts`), tooltips no `SocialShare`, `query.trim()` no `SearchModal`, `line-clamp-3` nos cards e destaques, desempate alfabético nos tópicos da `Sidebar`, `flex-wrap` mobile no `Footer`, imagem de capa em maior resolução no post e `--no-edit` no script `sync:version`.
+- **Configuração e Documentação**: Atualização de `next.config.ts` (`reactStrictMode` e `images.remotePatterns`), `.gitignore` (rastreando `.env.example`), `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/BUSINESS-RULES.md` e `docs/CODING-GUIDELINES.md`.
+
+### Corrigido
+- **Compatibilidade ESLint + TypeScript 7 (`package.json`, `package-lock.json`, `commitlint.config.js`, `types/moment-locale.d.ts`)**: Aplicado o setup oficial *side-by-side* do Next.js 16 / TypeScript 7 com `@typescript/native: "npm:typescript@^7.1.2"` (mantendo o compilador nativo `tsc` v7 para type-check) e `typescript: "npm:@typescript/typescript6@^6.0.2"` (fornecendo a Compiler API v6 para `typescript-eslint` e `eslint-config-next`). Adicionada declaração de módulo `types/moment-locale.d.ts` (`declare module 'moment/locale/*'`) para atender `noUncheckedSideEffectImports` do TypeScript 6 no `next build`, e corrigido o warning `import/no-anonymous-default-export` em `commitlint.config.js`.
+
 ## [Atualização Recente] - Isolamento do `semantic-release` no CI e Limpeza de Dependências
 
 ### Modificado

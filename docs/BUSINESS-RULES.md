@@ -4,57 +4,70 @@
 Todo arquivo `.mdx` em `app/posts` DEVE conter os seguintes metadados em seu cabeçalho (*frontmatter*):
 - `title`: (Obrigatório) Título da matéria.
 - `description`: (Obrigatório) Resumo da matéria, usado nos cards e na página inicial.
-- `date`: (Obrigatório) Data de publicação. DEVE seguir rigorosamente o formato `DD MMM YYYY` (ex: `28 JUL 2026`) para que o sistema consiga interpretá-la corretamente sem gerar erros de *fallback* na biblioteca de datas (`moment`).
-- `author`: (Opcional, Padrão = "The Journal") Autor da matéria. Deve corresponder a um autor cadastrado em `libs/authors.ts`.
-- `readTime`: (Opcional, Padrão = "1 MIN READ") Tempo de leitura estimado.
+- `date`: (Obrigatório) Data de publicação. DEVE seguir rigorosamente o formato `DD MMM YYYY` (ex: `28 JUL 2026`) ou ISO 8601 para interpretação segura via `parsePostDate` (`moment`). Posts com data futura não são listados por `getPosts()`.
+- `author` / `authors`: (Opcional, Padrão = `appConfigs["app-name"]`) Autor(es) da matéria. Suporta autor único, múltiplos autores separados por vírgula em `author` (ex: `'Autor 1, Autor 2'`) ou lista YAML em `authors`. Cada autor deve corresponder a um registro em `resources/authors.ts`.
+- `readTime`: (Opcional, calculado automaticamente em `libs/mdx.ts` com base em 200 palavras/minuto e máscara `dictionary.post.readingTime`) Tempo de leitura estimado.
 - `image`: (Opcional) URL da imagem de capa. Se não fornecida, exibe-se um placeholder genérico.
-- `featured`: (Opcional, booleano) Se verdadeiro (`true`), a matéria será exibida com destaque na página inicial (a primeira que tiver true é escolhida).
-- `topic`: (Opcional, Padrão = "General") A categoria/tópico ao qual a matéria pertence.
+- `featured`: (Opcional, booleano) Se verdadeiro (`true`), a matéria será exibida com destaque na página inicial (a mais recente com `featured: true` é escolhida).
+- `topic`: (Opcional, Padrão = `"General"`) A categoria/tópico ao qual a matéria pertence.
+
+## SEO e Metadados Globais (OpenGraph)
+- **Centralização de OpenGraph**: As definições principais de `openGraph` (`type`, `siteName`, `url` e `locale`) e `twitter` devem estar declaradas em `app/layout.tsx`.
+- **Locale**: O protocolo OpenGraph exige *underline* (`_`) no lugar de hífen (`-`). O valor de `appConfigs.locale` sofre substituição automática no layout.
+- **URL Base Absoluta**: `metadataBase` deve usar sempre `siteUrl` de `resources/resources.ts`.
 
 ## Sistema de Autores
-- Todos os autores da plataforma devem estar centralizados no arquivo `libs/authors.ts`.
+- Todos os autores da plataforma devem estar centralizados em `resources/authors.ts`.
 - O sistema disponibiliza um diretório de autores em `/authors`.
-- Cada autor possui uma página individual gerada de forma dinâmica em `/author/[slug]`, que filtra e lista todos os posts cuja autoria coincida com o nome dele.
+- Cada autor possui uma página individual dinâmica em `/author/[slug]`, que lista todos os posts onde o autor aparece (incluindo publicações em coautoria).
 - Na página individual de um autor, a `Sidebar` substitui o bloco "About" pelo perfil (nome, biografia, foto) do autor correspondente.
-- Nas páginas `/about` e `/authors`, a seção "About" da `Sidebar` é ocultada automaticamente para evitar redundância de informações.
+- Nas páginas `/about` e `/authors`, a seção "About" da `Sidebar` é ocultada automaticamente (`hideAbout={true}`).
 
-## Geração de Tópicos
-O componente lateral (Sidebar) coleta a lista de tópicos dinamicamente:
-- A função lê todos os posts e agrupa pela propriedade `topic`.
-- Apenas tópicos que possuem 1 ou mais posts cadastrados aparecerão na lista lateral.
-- A contagem apresentada ao lado do nome do tópico (ex: "7 issues") reflete o total de matérias publicadas no formato mdx com aquele tópico exato.
+## Geração de Tópicos e Recursos da Sidebar
+- `SidebarTopics` lê todos os posts publicados, agrupa pela propriedade `topic`, ordena por quantidade decrescente com desempate alfabético e exibe até 5 tópicos com contagem de publicações.
+- `SidebarResources` lê os links tipados de `resources/resources-content.ts`, ordena alfabeticamente pelo rótulo e se oculta automaticamente quando o array estiver vazio.
 
 ## Comportamento da Página Inicial
-- O maior post de destaque (`FeaturedPost`) escolhe automaticamente o post mais recente marcado com `featured: true`. Se nenhum post tiver a flag `featured`, o post mais recente no geral será usado.
-- A sessão "MORE ISSUES" carrega os posts restantes (excluindo o principal).
-- A sessão "Features" da barra lateral (Sidebar) apresenta no máximo os 4 posts mais recentes (excluindo o principal).
+- O maior post de destaque (`FeaturedPost`) escolhe automaticamente o post mais recente marcado com `featured: true`. Se nenhum post tiver `featured: true`, o post mais recente no geral é usado.
+- A seção de demais postagens carrega os posts restantes (excluindo o principal, limitado aos 15 mais recentes).
+- A seção "Features" da `Sidebar` apresenta os posts mais recentes (excluindo o principal).
+
+## Galeria de Publicações Visuais
+- **Registro Estruturado**: As coleções visuais em `public/image-grid/` DEVEM ser declaradas de forma estruturada em `resources/gallery.ts`, vinculadas ao `postSlug` correspondente.
+- **Vínculo com Publicações Ativas**: Apenas coleções cujo `postSlug` exista entre os posts publicados retornados por `getPosts()` (excluindo posts com data futura) são exibidas na galeria e no preview lateral.
+- **Capa da Publicação**: A capa exibida no preview da `Sidebar` e em `/gallery` é sempre a primeira imagem do intervalo (`range[0]`).
+- **Preview na Sidebar**: Exibe até 6 capas aleatórias em `columns-2` (ocultando a seção quando não houver coleções cadastradas ou quando `hideGallery={true}`). Clicar em uma capa leva a `/gallery?post=<slug>`, abrindo os slides diretamente no `ImageLightbox`.
 
 ## Busca Dinâmica e Navegação por Tópicos
-- **Slugificação de Tópicos**: Para garantir a correspondência precisa entre a URL e o conteúdo, tanto o parâmetro da rota de tópicos quanto o tópico do post são normalizados durante a filtragem (letras minúsculas e espaços convertidos em hífens).
-- **Exibição do Tópico**: Na página de listagem (`/topic/[topic-name]`), o sistema tenta resgatar a grafia e capitalização originais a partir da propriedade `topic` do primeiro post encontrado. Como plano de contingência (*fallback*), os hífens são convertidos em espaços com a primeira letra maiúscula.
-- **Sugestões de Tópicos**: O modal de pesquisa exibe dinamicamente até 10 "badges" únicos de tópicos reais extraídos do repositório de posts caso a pesquisa atual do usuário não retorne correspondências, servindo como uma sugestão rápida de navegação. Ao clicar nessas sugestões, o modal se encerra automaticamente e o usuário é redirecionado para a respectiva página do tópico, evitando "becos sem saída" na navegação.
+- **Slugificação de Tópicos**: Tanto o parâmetro da rota `/topic/[topic-name]` quanto o tópico do post são normalizados (minúsculas e espaços substituídos por hífens).
+- **Exibição do Tópico**: A página resgata a grafia original a partir do primeiro post encontrado, com fallback de capitalização.
+- **Modal de Pesquisa**: Ignora buscas contendo apenas espaços (`query.trim()`) e exibe até 10 sugestões de tópicos únicos quando não há correspondências.
 
-## Geração de Sitemap (SEO)
-O sistema mantém uma listagem XML padronizada de URLs dinamicamente atualizada para motores de busca:
-- **Rotas Mapeadas**: O sitemap engloba rotas institucionais e principais (ex: a homepage principal com peso máximo, e o índice do `/blog`), adicionadas estaticamente.
-- **Injeção Dinâmica de Postagens**: Todo post convertido de `.mdx` ganha instantaneamente uma entrada correspondente no sitemap sem intervenção manual.
-- **Data de Atualização (`lastModified`)**: A marcação de tempo reflete a data estipulada no *frontmatter* (`date`) de cada post, indicando ao motor de busca o frescor exato do conteúdo. Caso um artigo não exiba data explícita, a data atual do momento de construção é empregada como fallback (baseada no utilitário de formatação central configurado em `resources.ts`).
-- **Indexação Limpa**: O sitemap prioriza o uso estrito do domínio canônico (o `siteUrl`), garantindo que barras extras de concatenação ou domínios inconsistentes não provoquem quebras de link ou duplicidade SEO.
+## Geração de Sitemap (SEO) e RSS Feed Automático
+- **Sitemap (`app/sitemap.ts`)**: Mapeia a homepage, `/blog`, `/gallery` e todos os posts publicados. Cada `lastModified` é validado com `parsePostDate(...).isValid()`, aplicando fallback seguro para a data da build em caso de data ausente ou inválida.
+- **RSS (`app/rss.xml/route.ts`)**: Gera feed RSS 2.0 dinamicamente em UTC utilizando `parsePostDate`, incluindo todas as entradas de autores de cada artigo.
 
-## Formatação Visual dos Posts
-Todos os artigos escritos nos arquivos MDX utilizam o conjunto de regras globais definidas na classe `.markdown-content`. Novas postagens não exigem inclusão de classes embutidas em HTML, devendo utilizar puramente a notação padrão do Markdown (como `#` para títulos, `*` para listas, `> ` para citações, aspas tortas para código, etc), visto que o design system da página cuidará de estilizá-los perfeitamente no momento da renderização.
+## Formatação Visual dos Posts e Conversão MDX
+- Todos os artigos MDX utilizam as regras globais de `.markdown-content` em `style/markdown.css`, sem necessidade de classes HTML embutidas.
+- **Tabelas Markdown**: Tabelas escritas em sintaxe Markdown padrão são automaticamente convertidas por `transformMarkdownTables` (`libs/mdx.ts`) em HTML semântico responsivo (`<div className="markdown-table-wrapper"><table>...</table></div>`), preservando alinhamentos e ignorando blocos de código.
+- **Seção de Fontes**: Blocos iniciados pelo rótulo em negrito configurado em `dictionary.post.sourcesLabel` (ex: `**Sources:**`) seguidos por uma lista não ordenada (`-` ou `*`) são envolvidos automaticamente em `<div className="markdown-sources">` por `transformMarkdownSources`, aplicando truncamento de links em 1 linha (`line-clamp: 1`).
 
-## Navegação e Compartilhamento de Posts
-- Ao final de cada leitura de post (`/[slug]`), o sistema exibe dinamicamente links para o "Post Anterior" (mais antigo cronologicamente) e "Próximo Post" (mais novo). Essa conta é feita com base na posição do post atual dentro do array gerado por `getPosts()`, que já vem ordenado descrescentemente por data.
-- Se o usuário estiver no post mais antigo, o botão de "Post Anterior" desaparece (e vice-versa para o mais novo).
-- Cada post contém um botão de Compartilhamento. Este botão deve tentar invocar a Web Share API (`navigator.share()`). Em navegadores ou dispositivos não suportados, ele deve atuar como um botão de "Copiar Link", salvando a URL do post na área de transferência (`navigator.clipboard`) e alterando o status visual para "Copiado!" temporariamente por 2 segundos.
+## Componentes Interativos em Conteúdos (MDX)
+- A injeção de componentes React em postagens (`ImageGrid`) deve aceitar propriedades em formato compatível com o compilador MDX (strings para listas/ranges, além de arrays quando suportados).
+- Visualizações expandidas (*Lightbox*) devem utilizar a tag HTML nativa `<dialog>` (`ImageLightbox`), mantendo consistência com `search-modal.tsx`.
+- **Otimização de Imagens Remotas**: URLs remotas do GitHub Raw podem ser mantidas como fonte única de verdade no MDX; o script `npm run download:images` baixa os arquivos localmente em desenvolvimento para `public/image-grid/` e o `ImageGrid` traduz automaticamente o caminho no cliente para ativar a otimização do `next/image`.
+- **Exibição Temporária (`TemporaryDisplay`)**: Conteúdos agendados por janela temporal devem informar `expiresAt` (e opcionalmente `startsAt`) nos formatos aceitos por `appConfigs["datetime-format"]` ou ISO sem timezone (`YYYY-MM-DDTHH:mm:ss`), respeitando `appConfigs.UTC`.
+
+## Navegação, Compartilhamento e Página 404
+- Ao final de cada post (`/[slug]`), são exibidos links para "Post Anterior" e "Próximo Post" conforme a ordenação decrescente de `getPosts()`, além de links clicáveis para autor(es) e tópico no cabeçalho.
+- `ShareButton` utiliza Web Share API (`navigator.share`) com fallback para `navigator.clipboard` exibindo confirmação por 2 segundos.
+- Rotas inexistentes ou chamadas a `notFound()` renderizam `app/not-found.tsx` diretamente com status HTTP 404 e lista dos posts mais recentes.
 
 ## Parâmetros e Configurações Globais (Resources)
-- **Proibição de Hardcode**: Toda configuração estática de sistema (como nome do app, idioma, regras de formatação de datas, contatos e fuso horário) NÃO PODE ser inserida como valor literal (*hardcoded*) diretamente nos componentes React ou funções utilitárias.
-- **Uso Obrigatório**: Estes dados DEVEM obrigatoriamente ser importados e consultados a partir dos objetos globais exportados em `resources/resources.ts`.
-- **Novas Configurações**: Quaisquer novas configurações não-dinâmicas que impactem o projeto como um todo devem ser incluídas nesse mesmo diretório e arquivo para manter a padronização e facilitar futuras manutenções unificadas.
+- **Proibição de Hardcode**: Configurações estáticas de sistema e strings de interface NÃO PODEM ficar chumbadas nos componentes ou páginas; devem ser importadas de `resources/resources.ts` e `resources/dictionary.ts`.
 
-## RSS Feed Automático
-- O arquivo `rss.xml` é mapeado de forma dinâmica. A plataforma disponibiliza o conteúdo mais recente na forma de um feed (RSS 2.0) sem exigir novos *builds* de produção exclusivos.
-- **Sem Intervenção Manual**: Nenhuma intervenção manual é necessária para a atualização deste arquivo XML. Todos os dados da estrutura XML (*title*, *description*, *author* e *date*) são injetados de forma automática em tempo real através do uso das propriedades declaradas em `resources.ts` e do *frontmatter* dos arquivos `.mdx`.
-- **Consistência de Data**: Para efeitos de padronização, a publicação RSS sempre usará a conversão universal UTC oriunda das informações literais de data presentes no cabeçalho das postagens. O sistema de *parsing* (`moment`) é explicitamente configurado para ler as datas no formato exato `DD MMM YYYY` das matérias, garantindo que não haja avisos de depreciação (*deprecation warnings*) ou falhas na conversão da string original.
+## Inscrição e Cancelamento da Newsletter (Segurança)
+Toda tentativa de inscrição (`/api/newsletter`) ou cancelamento (`/api/unsubscribe`) deve satisfazer três regras:
+1. **Validação Estrutural (Front-end)**: E-mail validado por expressão regular antes da requisição.
+2. **Honeypot Intacto**: O campo oculto `company` deve permanecer vazio; se preenchido, o cliente envia hash vazio.
+3. **Assinatura de Transação Válida (Back-end)**: O payload deve incluir o token criptografado (`NEXT_PUBLIC_HASH_VALIDATION_TRANSACTION`), validado via AES-256-CBC com `HASH_VALIDATION_TRANSACTION` contra `DECRYPTED_KEY`. Falhas retornam `403 Forbidden`.

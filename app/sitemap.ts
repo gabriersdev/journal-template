@@ -1,19 +1,29 @@
 import {MetadataRoute} from "next";
-
 import moment from "moment";
+import "moment/locale/pt-br";
 import {appConfigs, siteUrl} from "@/resources/resources";
-import {getPosts} from "@/libs/mdx";
+import {getPosts, parsePostDate} from "@/libs/mdx";
 
-moment.locale(appConfigs.locale);
+moment.locale(appConfigs.locale.toLowerCase());
 const lastModified = moment().format(appConfigs["datetime-format"]);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = getPosts();
 
   const postsUrls: MetadataRoute.Sitemap = posts.map((post) => {
-    const postDate = post.metadata.date 
-      ? moment(post.metadata.date, 'DD MMM YYYY').format(appConfigs["datetime-format"])
-      : lastModified;
+    let postDate = lastModified;
+
+    if (post.metadata.date) {
+      const parsedDate = parsePostDate(post.metadata.date);
+      if (parsedDate.isValid()) {
+        postDate = parsedDate.format(appConfigs["datetime-format"]);
+      } else {
+        const fallbackDate = moment(post.metadata.date);
+        if (fallbackDate.isValid()) {
+          postDate = fallbackDate.format(appConfigs["datetime-format"]);
+        }
+      }
+    }
 
     return {
       url: `${siteUrl}/${post.slug}`,
@@ -33,6 +43,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: `${siteUrl}/blog`,
       lastModified: lastModified,
+    },
+    {
+      url: `${siteUrl}/gallery`,
+      lastModified: lastModified,
+      changeFrequency: "weekly",
+      priority: 0.7,
     },
     ...postsUrls,
   ];
